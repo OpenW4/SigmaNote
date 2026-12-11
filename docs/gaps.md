@@ -152,6 +152,13 @@ browser build has not been tried on a physical phone.
   block, and written back to the page's own format. But a page whose markup the writer cannot
   reproduce exactly is opened read-only rather than risking it, and a table, a picture or a
   horizontal rule cannot be edited in place: only the blocks around it.
+- **Text is smoothed in grey, not ClearType.** egui anti-aliases text in one shade, where
+  Windows' own text uses the screen's red, green and blue sub-pixels, so NoteCraft's text looks
+  a little softer than other Windows apps' at 100% scaling. The interface's Latin text is drawn
+  in Ubuntu Regular rather than egui's Ubuntu Light (issue #841), and with a Chinese interface on
+  Windows, Chinese is drawn in Microsoft YaHei when it is installed. Off-screen pictures show
+  heavier strokes; that this narrows the gap on a real Windows 10 screen at 100% scaling is
+  expected but not yet checked. Closing it needs sub-pixel text in egui itself.
 - **No bold or italic font.** egui bundles none; the preview uses colour and slant for emphasis.
   A bundled font family is the fix and needs a licence check.
 - **Installed font selection is in progress.** The desktop font catalog can discover and load
@@ -190,23 +197,23 @@ browser build has not been tried on a physical phone.
   still has limits on clicking links inside table cells and mixed-direction lines. Typed
   web addresses become links when a space or newline ends them in a paragraph, heading,
   list item or quote. This automatic linking is unavailable for table cells and pasted text.
-- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Chinese, Japanese and
-  Korean draw from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
+- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Georgian, Chinese, Japanese
+  and Korean draw from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
   one weight each and with Simplified Chinese forms for characters the CJK scripts share; a
-  Japanese or Korean reader may see a few unfamiliar shapes. Scripts outside these six still
+  Japanese or Korean reader may see a few unfamiliar shapes. Scripts outside these seven still
   draw as boxes.
-- **The Welcome notebook is in thirteen languages, and twelve are machine translated.**
+- **The Welcome notebook is in sixteen languages, and fifteen are machine translated.**
   `docs/demo/DemoNotebook`, built by `cargo xtask demo` and carried inside the app, appears in an
   empty notebooks folder on the first start and comes back from the File screen. English is the
-  source. The other twelve (four of them right to left) were translated by an AI model, and each
+  source. The other fifteen (four of them right to left) were translated by an AI model, and each
   translated page says so at its foot and asks for corrections. Every language has the same pages in
   the same order, including the one on the code view.
-- **Most of the interface's translations are unreviewed.** Every one of the sixteen interface
-  languages now has a row for every string in `i18n/en.tsv`, the English source, so none falls
-  back to English. The rows that filled the gaps on 2026-12-10 (about 1,470 per language for most)
-  were translated by an AI model and no fluent reader has checked them; `SKILLS/nc-uiux-i18n`
-  says what a review covers. Arabic, Hebrew, Persian and Urdu text still runs in a window that is
-  not mirrored right to left.
+- **Most of the interface's translations are unreviewed.** Every interface language has a row
+  for every string in `i18n/en.tsv`, the English source, so none falls back to English. The rows
+  that filled the gaps on 2026-12-10 (about 1,470 per language for most), the complete Brazilian
+  Portuguese catalog and the complete Hungarian catalog (issue #869) were translated by an AI
+  model and no fluent reader has checked them; `SKILLS/nc-uiux-i18n` says what a review covers. Arabic, Hebrew,
+  Persian and Urdu text still runs in a window that is not mirrored right to left.
 - **No icons of the user's own** on a notebook or section. Colours are there (nine of them,
   on notebooks, section groups and sections); a chosen icon or picture is not.
 - **Rule lines are a window setting, not a page setting.** View, Rule Lines draws none, lines
@@ -465,6 +472,24 @@ browser build has not been tried on a physical phone.
   page it is from; the page asked on keeps the document, attached, and a link to each new page.
   The new pages are made before anything is put on the first one: if one cannot be, those made go
   to the recycle bin and nothing else changes.
+- **Print to NoteCraft is built but not tried on real printers** (issue #818). A PDF in the
+  `send-to-notecraft` folder beside the settings file becomes a printout on a page, sent where
+  File > Options > Send to NoteCraft says: Select Location in NoteCraft by default, the current
+  page, a new page in the current section, or a chosen section. Options adds the printer. On
+  Windows it is the Microsoft Print To PDF driver with a port that is a file in the folder, added
+  with administrator permission, and a scheduled task started by the print service's log (which
+  the setup turns on) starts NoteCraft. On macOS it is an entry in the Print dialog's PDF menu,
+  which opens NoteCraft. On Linux it is a CUPS printer whose backend hands the PDF to the person
+  who printed it; the deb and rpm packages add it, Options adds it through pkexec for other builds,
+  and a systemd user unit starts NoteCraft. None of these has been tried with a real print yet:
+  the tests check the folder, the dialog, the options and the scripts, not a spooler. On Windows
+  every job is written to the same file, so a job printed less than a second after another can
+  replace it. The Microsoft Print To PDF driver may not write the document's title into the PDF;
+  the page is then named "Send to NoteCraft". On Linux the backend writes to the default settings
+  folder, so a person with XDG_CONFIG_HOME set elsewhere is not found. Flatpak cannot run the host
+  printer setup from Options; AppImage setup through the host's pkexec has not been verified. OneNote's Send to OneNote tool (screen clipping, Win+N) and its other
+  Send to options (Outlook items, web pages) are not built. The web and Android builds have no
+  print folder.
 - **The date and time below a page's title** can be changed or hidden from the page's menu,
   opened over them (issue #541): Change date and time sets the day, month, year, hour and minute,
   and shows or hides the date and the time apart; with neither, the line is taken off the page.

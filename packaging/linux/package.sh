@@ -48,12 +48,15 @@ mkdir -p "$DIST"
 rm -rf "$WORK"
 
 if [ "$SKIP_BUILD" = 0 ]; then
-    (cd "$ROOT" && cargo build --release --locked -p notecraft)
+    (cd "$ROOT" && cargo build --release --locked -p notecraft -p notecraft-cli)
 fi
 
 BIN="${CARGO_TARGET_DIR:-$ROOT/target}/release/notecraft"
 [ -x "$BIN" ] || { echo "release binary not found: $BIN" >&2; exit 1; }
 install -Dm755 "$BIN" "$STAGE/usr/bin/notecraft"
+CLI_BIN="${CARGO_TARGET_DIR:-$ROOT/target}/release/notecraft-cli"
+[ -x "$CLI_BIN" ] || { echo "CLI binary not found: $CLI_BIN" >&2; exit 1; }
+install -Dm755 "$CLI_BIN" "$STAGE/usr/bin/notecraft-cli"
 VOICE_STAGE="$STAGE/usr/share/notecraft/voice"
 cmake "-DBIN_DIR=$VOICE_STAGE" "-DMODEL_DIR=$VOICE_STAGE" \
     "-DWORK_DIR=${CARGO_TARGET_DIR:-$ROOT/target}/transcription-package" -P "$ROOT/packaging/stage-transcription.cmake"
@@ -66,10 +69,24 @@ for size in 32 64 128 256 512; do
     install -Dm644 "$ROOT/assets/brand/notecraft-$size.png" \
         "$STAGE/usr/share/icons/hicolor/${size}x${size}/apps/com.alientechsoftware.notecraft.png"
 done
+# Send to NoteCraft (issue #818): the CUPS backend, the script that hands a print to the person
+# who printed it, the printer's PPD, and the units that start NoteCraft when a print arrives.
+install -Dm700 "$ROOT/packaging/linux/cups/notecraft" "$STAGE/usr/lib/cups/backend/notecraft"
+install -Dm755 "$ROOT/packaging/linux/cups/notecraft-print-deliver" "$STAGE/usr/lib/notecraft/notecraft-print-deliver"
+install -Dm644 "$ROOT/packaging/linux/cups/send-to-notecraft.ppd" "$STAGE/usr/share/notecraft/cups/send-to-notecraft.ppd"
+install -Dm644 "$ROOT/packaging/linux/cups/notecraft-print.path" "$STAGE/usr/lib/systemd/user/notecraft-print.path"
+install -Dm644 "$ROOT/packaging/linux/cups/notecraft-print.service" "$STAGE/usr/lib/systemd/user/notecraft-print.service"
+# Optional package hooks differ from the strict scripts embedded by File > Options.
+mkdir -p "$WORK/scripts"
+for hook in add-printer remove-printer; do
+    sed '2iNOTECRAFT_PACKAGE_HOOK=1' "$ROOT/packaging/linux/cups/$hook.sh" > "$WORK/scripts/$hook.sh"
+    chmod 0755 "$WORK/scripts/$hook.sh"
+done
 mkdir -p "$STAGE/usr/share/doc/notecraft"
 install -Dm644 "$ROOT/LICENSE-MIT" "$STAGE/usr/share/doc/notecraft/LICENSE-MIT"
 install -Dm644 "$ROOT/LICENSE-APACHE" "$STAGE/usr/share/doc/notecraft/LICENSE-APACHE"
 install -Dm644 "$ROOT/NOTICE" "$STAGE/usr/share/doc/notecraft/NOTICE"
+bash "$ROOT/packaging/stage-licences.sh" "$ROOT" "$STAGE/usr/share/doc/notecraft/licenses"
 
 # The app offers both generated formats on first launch of each app version.
 DEMO_SOURCE="$ROOT/docs/demo/DemoNotebook"
@@ -77,7 +94,7 @@ for format in html cmgfm; do
     [ -d "$DEMO_SOURCE/$format" ] || { echo "required $format demo format is missing" >&2; exit 1; }
     [ -f "$DEMO_SOURCE/$format/_node.toml" ] || { echo "required $format demo notebook is missing" >&2; exit 1; }
     count=$(find "$DEMO_SOURCE/$format" -mindepth 1 -maxdepth 1 -type d -regex '.*/\(1[0-9]\|2[0-9]\)-.*' | wc -l)
-    [ "$count" -eq 15 ] || { echo "$format demo has $count language folders, expected 15" >&2; exit 1; }
+    [ "$count" -eq 16 ] || { echo "$format demo has $count language folders, expected 16" >&2; exit 1; }
 done
 DEMO_DEST="$STAGE/usr/share/notecraft/demo/welcome-to-notecraft"
 mkdir -p "$DEMO_DEST"
@@ -106,6 +123,7 @@ if has_format deb || has_format rpm || has_format arch; then
     need_command nfpm
     NFPM_SED_ARGS=(
         -e "s|\${STAGE}|$STAGE|g"
+        -e "s|\${WORK}|$WORK|g"
         -e "s|\${VERSION}|$VERSION|g"
         -e "s|\${NFPM_ARCH}|$NFPM_ARCH|g"
     )
@@ -173,4 +191,5 @@ if has_format appimage; then
 fi
 
 "$STAGE/usr/bin/notecraft" --version
+"$STAGE/usr/bin/notecraft-cli" --version
 echo "==> done: $DIST"

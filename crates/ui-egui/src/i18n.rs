@@ -24,17 +24,21 @@ static EMBEDDED: &craft_i18n::Embedded = &[
     ("fr", "", include_str!("../../../i18n/fr.tsv")),
     ("he", "", include_str!("../../../i18n/he.tsv")),
     ("hi", "", include_str!("../../../i18n/hi.tsv")),
+    ("hu", "", include_str!("../../../i18n/hu.tsv")),
     ("ja", "", include_str!("../../../i18n/ja.tsv")),
+    ("ka", "", include_str!("../../../i18n/ka.tsv")),
     ("ko", "", include_str!("../../../i18n/ko.tsv")),
     ("nl", "", include_str!("../../../i18n/nl.tsv")),
     ("pl", "", include_str!("../../../i18n/pl.tsv")),
+    ("pt-BR", "", include_str!("../../../i18n/pt-BR.tsv")),
     ("ru", "", include_str!("../../../i18n/ru.tsv")),
     ("sv", "", include_str!("../../../i18n/sv.tsv")),
     ("tr", "", include_str!("../../../i18n/tr.tsv")),
     ("ur", "", include_str!("../../../i18n/ur.tsv")),
     ("zh", "", include_str!("../../../i18n/zh.tsv")),
 ];
-static OFFERED: &[&str] = &["en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "nl", "pl", "ru", "sv", "tr", "ur", "zh"];
+static OFFERED: &[&str] =
+    &["en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "hu", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "ur", "zh"];
 static PSEUDO_LOOKED_UP: LazyLock<Mutex<std::collections::BTreeSet<String>>> = LazyLock::new(|| Mutex::new(std::collections::BTreeSet::new()));
 static AR_XB_RENDERED: LazyLock<Mutex<BTreeMap<String, &'static str>>> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
 
@@ -79,6 +83,7 @@ fn canonical_code(code: &str) -> String {
     match code {
         "en-xa" => "en-XA".to_string(),
         "ar-xb" => "ar-XB".to_string(),
+        "pt-br" => "pt-BR".to_string(),
         _ => code.to_string(),
     }
 }
@@ -94,7 +99,7 @@ pub fn normalize_preference(preference: &str) -> String {
     if preference.eq_ignore_ascii_case("ar-XB") {
         return "ar-XB".to_string();
     }
-    I18N.from_code(preference).map_or_else(|| AUTO.to_string(), |language| I18N.code(language).to_string())
+    I18N.from_code(preference).map_or_else(|| AUTO.to_string(), |language| canonical_code(I18N.code(language)))
 }
 
 /// Resolve a preference against ordered system locale tags. This pure form keeps locale choice
@@ -106,7 +111,7 @@ pub fn resolve_preference(preference: &str, system_tags: &[&str]) -> String {
     }
     let language =
         I18N.match_tags(system_tags.iter().copied().filter(|tag| !tag.eq_ignore_ascii_case("en-XA") && !tag.eq_ignore_ascii_case("ar-XB")));
-    I18N.code(language).to_string()
+    canonical_code(I18N.code(language))
 }
 
 /// Apply a saved preference for this UI thread. Automatic mode uses the shared runtime's
@@ -261,9 +266,15 @@ mod tests {
     fn embedded_languages_and_ltr_pseudo_locale_are_offered() {
         let languages = available_languages();
         let codes: Vec<&str> = languages.iter().map(|language| language.code.as_str()).collect();
-        assert_eq!(codes, ["en", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "nl", "pl", "ru", "sv", "tr", "ur", "zh", "en-XA", "ar-XB"]);
-        assert_eq!(languages[17].name, "English (Pseudo, LTR)");
-        assert_eq!(languages[18].name, "Arabic (Pseudo, RTL)");
+        assert_eq!(
+            codes,
+            [
+                "en", "ar", "de", "es", "fa", "fr", "he", "hi", "hu", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "ur", "zh", "en-XA",
+                "ar-XB"
+            ]
+        );
+        assert_eq!(languages[20].name, "English (Pseudo, LTR)");
+        assert_eq!(languages[21].name, "Arabic (Pseudo, RTL)");
         for (code, name) in [
             ("ar", "العربية"),
             ("de", "Deutsch"),
@@ -272,10 +283,13 @@ mod tests {
             ("fr", "Français"),
             ("he", "עברית"),
             ("hi", "हिन्दी"),
+            ("hu", "Magyar"),
             ("ja", "日本語"),
+            ("ka", "ქართული"),
             ("ko", "한국어"),
             ("nl", "Nederlands"),
             ("pl", "Polski"),
+            ("pt-BR", "Português (Brasil)"),
             ("ru", "Русский"),
             ("sv", "Svenska"),
             ("tr", "Türkçe"),
@@ -344,6 +358,87 @@ mod tests {
         };
         let missing: Vec<String> = ids(source).difference(&ids(catalog)).cloned().collect();
         assert!(missing.is_empty(), "pl.tsv lacks {} interface strings: {:?}", missing.len(), missing);
+        assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
+    }
+
+    #[test]
+    fn hungarian_catalog_covers_every_interface_string_and_uses_the_singular_after_numerals() {
+        assert_eq!(normalize_preference("HU"), "hu");
+        assert_eq!(resolve_preference(AUTO, &["hu-HU", "en-US"]), "hu");
+        assert_eq!(resolve_preference("en", &["hu-HU"]), "en", "an explicit English choice still wins");
+        assert_eq!(translate_for("hu", "Interface language"), "A felület nyelve");
+        assert_eq!(translate_for("hu", "Search all pages"), "Keresés az összes oldalon");
+        assert_eq!(translate_for("hu", "Phone storage"), "Telefon tárhelye");
+        assert_eq!(
+            format_message_for("hu", "Could not save the interface language: {error}", &[("error", "disk full")]),
+            "A felület nyelvét nem sikerült menteni: disk full"
+        );
+        // Hungarian counts with the singular noun after a numeral, so both forms are the same text.
+        let hungarian = I18N.from_code("hu").expect("embedded Hungarian");
+        assert_eq!(I18N.trn(hungarian, 1, "{n} notebook", "{n} notebooks"), "1 jegyzetfüzet");
+        assert_eq!(I18N.trn(hungarian, 2, "{n} notebook", "{n} notebooks"), "2 jegyzetfüzet");
+        assert_eq!(I18N.trn(hungarian, 5, "{n} item", "{n} items"), "5 elem");
+        let source = include_str!("../../../i18n/en.tsv");
+        let catalog = include_str!("../../../i18n/hu.tsv");
+        let ids = |text: &str| -> std::collections::BTreeSet<String> {
+            text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
+        };
+        let missing: Vec<String> = ids(source).difference(&ids(catalog)).cloned().collect();
+        assert!(missing.is_empty(), "hu.tsv lacks {} interface strings: {:?}", missing.len(), missing);
+        assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
+    }
+
+    #[test]
+    fn georgian_catalog_covers_every_interface_string_and_uses_the_singular_after_numerals() {
+        assert_eq!(normalize_preference("KA"), "ka");
+        assert_eq!(resolve_preference(AUTO, &["ka-GE", "en-US"]), "ka");
+        assert_eq!(resolve_preference("en", &["ka-GE"]), "en", "an explicit English choice still wins");
+        assert_eq!(translate_for("ka", "Interface language"), "ინტერფეისის ენა");
+        assert_eq!(translate_for("ka", "Search all pages"), "ძიება ყველა გვერდზე");
+        assert_eq!(translate_for("ka", "Phone storage"), "ტელეფონის მეხსიერება");
+        assert_eq!(
+            format_message_for("ka", "Could not save the interface language: {error}", &[("error", "disk full")]),
+            "ინტერფეისის ენის შენახვა ვერ მოხერხდა: disk full"
+        );
+        // Georgian counts with the singular noun after a numeral, so both forms are the same text.
+        let georgian = I18N.from_code("ka").expect("embedded Georgian");
+        assert_eq!(I18N.trn(georgian, 1, "{n} notebook", "{n} notebooks"), "1 ბლოკნოტი");
+        assert_eq!(I18N.trn(georgian, 2, "{n} notebook", "{n} notebooks"), "2 ბლოკნოტი");
+        assert_eq!(I18N.trn(georgian, 5, "{n} item", "{n} items"), "5 ელემენტი");
+        let source = include_str!("../../../i18n/en.tsv");
+        let catalog = include_str!("../../../i18n/ka.tsv");
+        let ids = |text: &str| -> std::collections::BTreeSet<String> {
+            text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
+        };
+        let missing: Vec<String> = ids(source).difference(&ids(catalog)).cloned().collect();
+        assert!(missing.is_empty(), "ka.tsv lacks {} interface strings: {:?}", missing.len(), missing);
+        assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
+    }
+
+    #[test]
+    fn brazilian_portuguese_catalog_covers_every_interface_string_and_plurals() {
+        assert_eq!(normalize_preference("PT-BR"), "pt-BR");
+        assert_eq!(normalize_preference("pt-br"), "pt-BR");
+        assert_eq!(resolve_preference(AUTO, &["pt-BR", "en-US"]), "pt-BR");
+        assert_eq!(resolve_preference("en", &["pt-BR"]), "en", "an explicit English choice still wins");
+        assert_eq!(translate_for("pt-BR", "Interface language"), "Idioma da interface");
+        assert_eq!(translate_for("pt-BR", "Search all pages"), "Pesquisar em todas as páginas");
+        assert_eq!(
+            format_message_for("pt-BR", "Could not save the interface language: {error}", &[("error", "disk full")]),
+            "Não foi possível salvar o idioma da interface: disk full"
+        );
+        let portuguese = I18N.from_code("pt-BR").expect("embedded Brazilian Portuguese");
+        assert_eq!(I18N.trn(portuguese, 1, "{n} notebook", "{n} notebooks"), "1 caderno");
+        assert_eq!(I18N.trn(portuguese, 2, "{n} notebook", "{n} notebooks"), "2 cadernos");
+        assert_eq!(I18N.trn(portuguese, 1, "{n} item", "{n} items"), "1 item");
+        assert_eq!(I18N.trn(portuguese, 5, "{n} item", "{n} items"), "5 itens");
+        let source = include_str!("../../../i18n/en.tsv");
+        let catalog = include_str!("../../../i18n/pt-BR.tsv");
+        let ids = |text: &str| -> std::collections::BTreeSet<String> {
+            text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
+        };
+        let missing: Vec<String> = ids(source).difference(&ids(catalog)).cloned().collect();
+        assert!(missing.is_empty(), "pt-BR.tsv lacks {} interface strings: {:?}", missing.len(), missing);
         assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
     }
 

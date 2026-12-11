@@ -93,7 +93,7 @@ for format in html cmgfm; do
     name="${folder##*/}"
     if [[ "$name" =~ ^(1[0-9]|2[0-9])-[a-z]{2}$ ]]; then languages=$((languages + 1)); fi
   done
-  [[ "$languages" = 15 ]] || { echo "$format demo has $languages language folders, expected 15" >&2; exit 1; }
+  [[ "$languages" = 16 ]] || { echo "$format demo has $languages language folders, expected 16" >&2; exit 1; }
 done
 
 # --no-build accepts only binaries recorded by a successful package build. The record
@@ -182,7 +182,7 @@ for file in LICENSE-MIT LICENSE-APACHE NOTICE; do
   install -m 644 "$ROOT/$file" "$APP/Contents/Resources/licenses/$file"
 done
 install -m 644 "$ROOT/ATTRIBUTION.md" "$APP/Contents/Resources/ATTRIBUTION.md"
-ditto "$ROOT/licenses" "$APP/Contents/Resources/licenses"
+bash "$ROOT/packaging/stage-licences.sh" "$ROOT" "$APP/Contents/Resources/licenses"
 
 identity="${APPLE_SIGNING_IDENTITY:-}"
 sign() {
@@ -227,7 +227,7 @@ for file in LICENSE-MIT LICENSE-APACHE NOTICE; do
   install -m 644 "$ROOT/$file" "$CLI_DIR/licenses/$file"
 done
 install -m 644 "$ROOT/ATTRIBUTION.md" "$CLI_DIR/ATTRIBUTION.md"
-ditto "$ROOT/licenses" "$CLI_DIR/licenses"
+bash "$ROOT/packaging/stage-licences.sh" "$ROOT" "$CLI_DIR/licenses"
 sign "$CLI_DIR/notecraft-cli"
 cli_hash="$(sha256 "$CLI_DIR/notecraft-cli")"
 printf '%s\n%s\n%s\n%s\n' "$VERSION" "$ARCH" "$cli_hash" "$build_source" > "$CLI_DIR/BuildProvenance.txt"
