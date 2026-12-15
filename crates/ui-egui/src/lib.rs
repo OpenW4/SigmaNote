@@ -74,6 +74,7 @@ pub mod keytips;
 pub mod language_flag;
 pub mod turn;
 pub mod versions;
+pub mod window_place;
 pub mod input_language {
     pub use notecraft_input_language::{Watcher, is_rtl, watch_changes};
 }
@@ -91,6 +92,7 @@ pub mod pageedit;
 pub mod pagemenu;
 pub mod pagetext;
 pub mod paper;
+pub mod pencil_case;
 pub mod picture_text;
 pub mod pictures;
 pub mod portable;

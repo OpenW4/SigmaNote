@@ -652,6 +652,7 @@ impl Lab {
             nib: self.pen.selected,
             space_tool: false,
             ruler: false,
+            pencil_case: false,
             auto_shapes: false,
             replaying: false,
             tabs_layout: false,
@@ -661,6 +662,7 @@ impl Lab {
             table_align: None,
             table_shade: None,
             gridcraft: false,
+            table_insertion_available: false,
             page_colour: None,
             rule_colour: None,
             paper_size: None,
@@ -728,6 +730,11 @@ impl Lab {
                 ribbon::Act::InkSensitivity(value) => self.sensitivity = value,
                 ribbon::Act::Tab(name) => {
                     self.ribbon_tab = name;
+                    self.remember();
+                }
+                ribbon::Act::TabDoubleClicked(name) => {
+                    self.ribbon_tab = name;
+                    self.ribbon_folded = !self.ribbon_folded;
                     self.remember();
                 }
                 ribbon::Act::ToggleRibbon => {

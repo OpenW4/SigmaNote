@@ -262,7 +262,7 @@ fn main() -> eframe::Result {
         .then(|| telemetry::Session::start(telemetry::telemetry_root(&settings_dir), telemetry_level).ok())
         .flatten();
     if let Some(session) = &telemetry {
-        let _ = Settings::default_location().set("telemetry_session_id", session.id());
+        notecraft_ui_egui::usage::register_session(telemetry_level.as_str(), session.id());
         let _ = session.record(telemetry::Level::Usage, "app_start", &[("version", env!("CARGO_PKG_VERSION"))]);
     }
     // The interface records its usage events through this sink. Every event goes to the local log;
@@ -335,7 +335,10 @@ fn main() -> eframe::Result {
     }
 
     let own_frame = use_own_window_frame(&session.settings);
-    let mut viewport = desktop_viewport(own_frame);
+    // Where the window was left, and how big, maximized or not (issue #887).
+    let place = notecraft_ui_egui::window_place::Place::read(&session.settings);
+    applog::info(&format!("window place: {place:?}"));
+    let mut viewport = place.apply(desktop_viewport(own_frame));
     if let Some(icon) = icon() {
         applog::info(&format!("app icon installed on native viewport: size={}x{} rgba_bytes={}", icon.width, icon.height, icon.rgba.len()));
         viewport = viewport.with_icon(icon);

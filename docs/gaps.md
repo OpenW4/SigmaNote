@@ -1,6 +1,6 @@
 # Known gaps and risks
 
-Last reviewed: 2026-11-06. An honest list of what is missing or unproven. Remove an item when
+Last reviewed: 2026-12-11. An honest list of what is missing or unproven. Remove an item when
 it is fixed and tested, not when it is promised.
 
 ## Browser demo storage
@@ -28,20 +28,37 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
 - **Checked on an emulator, not yet on a phone.** On 2026-12-03 the x86_64 APK ran on an
   Android 15 emulator (`android/smoke.sh`): install, launch, the first-use wizard, the Welcome
   notebook and typing into a title passed. The check that a typed title is still there after
-  NoteCraft is stopped and reopened failed and is not yet explained. The arm64 APK starts there
-  through ARM translation. No physical phone or pen was tried; the Packaging workflow's
-  `android-smoke` job runs the same check, and does not yet hold back a release.
+  NoteCraft is stopped and reopened failed then. The [2026-12-13 emulator run](https://github.com/AlienTechSoftware/notecraft/actions/runs/49129646581/job/151132318798)
+  passed that check with Enter before Home. A separate regression test sends a final keyboard
+  commit in the focus-loss frame and reopens both page formats in a fresh session. Repeat this
+  with a composing keyboard on a device. The arm64 APK starts there
+  through ARM translation. The maintainers have not tried a physical phone or pen, but people
+  run the nightly APK on phones and tablets (a Samsung Galaxy S24 in issue #795, an S Pen in
+  #845) and report keyboard and pen problems there (#727, #672, #845). On a phone, a new page
+  opens with the keyboard in its title, and the box asking for a section's or a renamed page's
+  name sits at the top of the screen above the keyboard and goes when the window behind it is
+  used (#795); none of that has been tried on a phone yet. The Packaging workflow's
+  `android-smoke` job runs the same check, and does not yet hold back a release. On 2026-12-14
+  the check that a title typed just before Home survives a restart ("suspended edit", from
+  #980) failed on Android 12 and 15 emulators; it is not explained yet.
+- **Temporary files on Android 8 to 12 (issue #988).** Rust's temporary folder is `TMPDIR`,
+  and only Android 13 and later set it for an app; before that it fell back to
+  `/data/local/tmp`, which an app cannot write, so Insert printout failed with "permission
+  denied". The activity now sets `TMPDIR` to the app's cache folder before the native code
+  starts. `android/smoke.sh` inserts a printout of a two-page PDF: on an Android 12 emulator it
+  failed without the change and passed with it. Not yet tried on the HarmonyOS tablet the
+  issue came from. Ink to Text and `.onepkg` import use the same folder and were not tried.
 - **Android start can hang on the CI emulator.** In 2 of the 5 nightlies from 2026-12-05 to
   2026-12-08, NoteCraft logged that it picked Vulkan and then never opened its window, on the
   emulator's software Vulkan device (`-gpu lavapipe`). Not explained yet, and not seen on a phone
   because none was tried. `android/smoke.sh` now keeps the log and thread stacks of a hung start
-  (`smoke-hang-*.txt` in the `notecraft-android-smoke` artifact) and tries once more.
+  (`smoke-hang-*.txt` in the `diagnostics-android-smoke` artifact) and tries once more.
 - **Folders are browsed in the window, not with Android's pickers.** Open, Import, Change
   notebooks folder, Add file or picture and Print out list folders in NoteCraft's own browser
   (`crates/ui-egui/src/browse.rs`, issues #636, #657). Folders outside the app's storage (a
   Syncthing or cloud folder) need "All files access" (Android 11 and later) or the storage
   permission (8 to 10), which the browser asks for. Saving to a chosen place (a picture, a PDF,
-  diagnostics, a backup or copy folder) still shows "Android cannot show this file dialog yet".
+  diagnostics, a backup or copy folder) disables the unavailable picker and shows "Android cannot show this file dialog yet".
   Android's own pickers return `content://` addresses, which NoteCraft cannot read as folders.
   Change notebooks folder can create a subfolder before choosing it. Use the default notebooks
   folder returns to the app-specific location used at startup (issue #725).
@@ -58,8 +75,6 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   order in the compact layout. Under ARM translation the bridge is off.
 - **arm64 and x86_64 only.** No 32-bit ARM build; the x86_64 APK is built for emulators and not
   published.
-- **Until the repository has a release key**, each nightly APK is signed with its own key and
-  cannot update another night's in place (`docs/releasing.md`, Android signing).
 
 The phone-width layout (`crates/ui-egui/src/compact.rs`, issue #12) applies to any window
 narrower than 600 points, on Android, a narrow desktop window or the browser build on a phone.
@@ -69,8 +84,9 @@ browser build has not been tried on a physical phone.
 
 ## Product
 
-- **Optional dictation needs real speech and device acceptance.** The `voice` build
-  supports reviewed text insertion through a local whisper-cli/model.
+- **Sorting selected lines.** Right-click two or more paragraphs or sibling list items in one note container and choose **Sort Ascending** or **Sort Descending**. Sorting ignores case, keeps equal entries in order and moves whole lines with their formatting. Ending the selection at the start of the next line leaves that line out. Mixed paragraph and list selections, changes of list type or depth, and selections that would separate a parent from its children are unsupported.
+- **Dictation needs real speech and device acceptance.** The desktop packages and the
+  `voice` source build support reviewed text insertion through a local whisper-cli/model.
   Real recognition, device permissions/disconnects, and Windows/macOS voice paths
   remain unverified. Inline code/math targets, tables, source view, and cross-block
   selections are unsupported. Model language capability and transcript language
@@ -81,7 +97,7 @@ browser build has not been tried on a physical phone.
   Conversation, hosted providers, synthesis and browser capture are later work.
   See [dictation](how-to/dictate.md).
 
-- **Portable sharing uses a save-and-share fallback.** File > Export, File > Share and
+- **Portable sharing uses a save-and-share fallback.** File > Share and Export and
   Home > Send Page share a reviewed, original-format folder export. Download-enabled
   browser hosts receive a ZIP. Native share sheets and automatic mail attachments are
   not integrated yet on any native platform. No OneNote or PDF writer is advertised.
@@ -139,10 +155,28 @@ browser build has not been tried on a physical phone.
   pictures, attached files or ink is read by the reader that carries those, which does not keep
   its tags yet. Still missing: page dates and importing password-protected sections.
   Underline and equation structure have nowhere to go in the page formats.
+  `notecraft-cli import obsidian VAULT` imports an Obsidian vault into one notebook, with links
+  between pages, pictures and attached files (see [move your notes](how-to/move-your-notes.md)).
+  It is in the window (File, Open, Import Obsidian vault) and on the command line. Files a note
+  names that are not in the vault are listed in `missing-files.txt` in the notebook. Not carried yet: note properties (front
+  matter, including tags and aliases), links to a heading or block inside a page (they go to the
+  page), note embeds (they become links), canvases, and the vault's attachment folder setting
+  (files are found by name instead). The window entry has no automated test; the OneNote one
+  has none either. Its new strings were translated without a fluent review. It was run on one
+  real vault of about 3,000 notes on Linux.
 - **Equations are KaTeX's TeX, not all of LaTeX.** No packages, no chemistry (`\ce`), no TikZ, and
   no visual formula editor. The engine (RaTeX) is young and has one main author; it is pinned to
   one version, and a smaller engine of our own is the fallback. Arabic, Hebrew and Chinese inside
   `\text{}` are drawn in the page's font; how they line up with the maths is judged by eye only.
+- **Code blocks** (issue #898) are coloured by language, in colours that keep 4.5:1 contrast in
+  every theme, under a header row: the language, a menu that filters as you type and takes any
+  other name, with switches for line numbers and for wrapping long lines (kept for the device;
+  otherwise they scroll sideways, the cut-off edge fading), and Copy, which says it copied. The
+  row follows the page's direction. Numbers, colours and the scroll stay put when the caret
+  arrives. Tab indents to the next stop (two spaces in YAML, JSON and Markdown, four elsewhere)
+  or indents every line selected, Shift+Tab outdents, Enter keeps the indent and Ctrl+Enter, or
+  Down at the end, leaves the block for a line below. Mermaid diagrams have the same header.
+  **Not built:** wrapping chosen per block, and a different indent step per notebook.
 - **Mermaid diagrams are drawn in the page.** The code view shows their source as text, and a diagram kept as a file of its own (`.mmd`) is listed there and is not drawn by the page. Saving the drawn picture beside the page
   is not built, nor are zoom and pan, nor a double click: a single click opens the source. The renderer (`mermaid-rs-renderer`) is young, with one
   main author, and pinned to one version. Large graphs are refused (150 lines), its pie, Gantt and
@@ -150,8 +184,9 @@ browser build has not been tried on a physical phone.
   from data are not built.
 - **The page editor has edges.** Both formats are written on in their finished look, block by
   block, and written back to the page's own format. But a page whose markup the writer cannot
-  reproduce exactly is opened read-only rather than risking it, and a table, a picture or a
-  horizontal rule cannot be edited in place: only the blocks around it.
+  reproduce exactly is opened read-only rather than risking it. Table cells are written in
+  place and the Table tab adds, deletes, sorts and shades rows and columns; pictures are moved and
+  resized on the page. A horizontal rule is still only moved or deleted with the blocks around it.
 - **Text is smoothed in grey, not ClearType.** egui anti-aliases text in one shade, where
   Windows' own text uses the screen's red, green and blue sub-pixels, so NoteCraft's text looks
   a little softer than other Windows apps' at 100% scaling. The interface's Latin text is drawn
@@ -182,12 +217,12 @@ browser build has not been tried on a physical phone.
   `Mixed` when a selection has different values. Ambiguous selections show the control name.
 - **Underline, subscript and superscript are in progress.** The ribbon can toggle them on
   an entire selected line or container, with undo, and can format newly typed text at a plain
-  caret, and safely mapped partial selections. Table cells, selections across lines, some
-  selections that cross markup, and turning off a mark inherited at the caret are not supported yet; the
+  caret, safely mapped partial selections and selections across paragraphs. Some selections
+  that cross markup, and turning off a mark inherited at the caret, are not supported yet; the
   controls report this rather than changing the page.
 - **Bold, italic and strikethrough are in progress.** Safely mapped partial selections and
-  newly typed text at a plain caret can use these marks. Across-line selections and turning
-  off a mark inherited at the caret are not supported yet; the controls report this rather
+  newly typed text at a plain caret can use these marks, and so can a selection across
+  paragraphs. Turning off a mark inherited at the caret is not supported yet; the controls report this rather
   than changing the wrong text. Ctrl+B, Ctrl+I and Ctrl+U invoke the existing Bold, Italic
   and Underline actions from focused page text (Command on macOS). Their selection limits
   are the same as the ribbon actions.
@@ -197,28 +232,28 @@ browser build has not been tried on a physical phone.
   still has limits on clicking links inside table cells and mixed-direction lines. Typed
   web addresses become links when a space or newline ends them in a paragraph, heading,
   list item or quote. This automatic linking is unavailable for table cells and pasted text.
-- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Georgian, Chinese, Japanese
-  and Korean draw from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
+- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Bengali, Gujarati, Gurmukhi,
+  Kannada, Malayalam, Oriya, Tamil, Telugu, Georgian, Chinese, Japanese and Korean draw
+  from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
   one weight each and with Simplified Chinese forms for characters the CJK scripts share; a
-  Japanese or Korean reader may see a few unfamiliar shapes. Scripts outside these seven still
-  draw as boxes.
-- **The Welcome notebook is in sixteen languages, and fifteen are machine translated.**
+  Japanese or Korean reader may see a few unfamiliar shapes. Characters outside the bundled
+  coverage can still draw as boxes. The editor names missing Indic scripts when detected.
+- **The Welcome notebook is in seventeen languages, and sixteen are machine translated.**
   `docs/demo/DemoNotebook`, built by `cargo xtask demo` and carried inside the app, appears in an
   empty notebooks folder on the first start and comes back from the File screen. English is the
-  source. The other fifteen (four of them right to left) were translated by an AI model, and each
+  source. The other sixteen (four of them right to left) were translated by an AI model, and each
   translated page says so at its foot and asks for corrections. Every language has the same pages in
   the same order, including the one on the code view.
 - **Most of the interface's translations are unreviewed.** Every interface language has a row
   for every string in `i18n/en.tsv`, the English source, so none falls back to English. The rows
   that filled the gaps on 2026-12-10 (about 1,470 per language for most), the complete Brazilian
-  Portuguese catalog and the complete Hungarian catalog (issue #869) were translated by an AI
-  model and no fluent reader has checked them; `SKILLS/nc-uiux-i18n` says what a review covers. Arabic, Hebrew,
-  Persian and Urdu text still runs in a window that is not mirrored right to left.
+  Portuguese catalog, the complete Hungarian catalog (issue #869), the complete Italian catalog
+  and the complete Ukrainian catalog were translated by an AI model and no fluent reader has
+  checked them;
+  `SKILLS/nc-uiux-i18n` says what a review covers. Arabic, Hebrew, Persian and Urdu text still
+  runs in a window that is not mirrored right to left.
 - **No icons of the user's own** on a notebook or section. Colours are there (nine of them,
   on notebooks, section groups and sections); a chosen icon or picture is not.
-- **Rule lines are a window setting, not a page setting.** View, Rule Lines draws none, lines
-  or squares behind every page, and the choice is remembered; the page itself carries no
-  setting, so it does not travel with the notebook.
 - **Authors and the account (issues #292, #304).** NoteCraft has no online accounts.
   File > Account says so, and keeps one thing: a name, in the settings, that every save
   made with it notes in the page it changed (`notecraft:authors` and `notecraft:edited-by`
@@ -257,12 +292,14 @@ browser build has not been tried on a physical phone.
   only: nothing is saved. **Not built:** moving other windows aside (no platform reserves the
   space yet; Windows' application bar would), the taskbar's room (the screen's whole height is
   used), docking to the left, and the browser build, which has no window to move.
-- **The ribbon is a first pass.** Home, Insert, Draw, History and View with Office-style
+- **The ribbon is a first pass.** Home, Insert, Draw, History, Review and View with Office-style
   groups, a Styles gallery, a Tags gallery and a File screen. Page Versions previews saved copies and restores their editable content without rolling back
-  the current page title or order. A version keeps the page's ink and attachments too, and
-  restoring it brings them back (issue #553); one taken before that keeps its words alone. The
-  notebook recycle bin can restore or permanently remove pages, sections and groups; deleting
-  an entire notebook is not supported. File > Info > Backups (issue #552) keeps dated copies of
+  the current page title or order. New versions keep ink and attachments when they can read them
+  (issue #553). If a file cannot be read, the version keeps only the words. Files over 32 MiB
+  are not copied, so restoring a version cannot restore those files. The
+  notebook recycle bin can restore or permanently remove pages, sections and groups. A whole
+  notebook is deleted from File's list of notebooks, which removes its folder from disk for good:
+  no recycle bin holds it. File > Info > Backups (issue #552) keeps dated copies of
   every open notebook in a folder the person chooses, on a schedule or with Back Up Now, and
   removes the oldest beyond the number kept. Open Backups lists them, shows a backup's
   sections and pages, and copies a page, section or group back into its notebook, or a whole
@@ -296,8 +333,9 @@ browser build has not been tried on a physical phone.
   say so rather than doing nothing. In a narrow window (docked to the side, a phone) the room
   round each tab name closes first, and the names that still do not fit are under More tabs
   (»), the tab in hand always on the strip.
-  Ctrl+F1, or the chevron at the end of the tab names, folds the ribbon to its tab names and
-  gives the page its room; a tab clicked while it is folded shows its commands over the page
+  Ctrl+F1, the chevron at the end of the tab names, or a double-click on a tab (issue #921)
+  folds the ribbon to its tab names and gives the page its room; a double-click on a tab while
+  it is folded opens it again on that tab; a tab clicked while it is folded shows its commands over the page
   until one is used, the page is clicked or Escape is pressed. The choice is kept.
   The ribbon display menu also switches between the full Classic Ribbon and the
   single-row Simplified Ribbon. More commands opens the active tab's full set.
@@ -316,13 +354,16 @@ browser build has not been tried on a physical phone.
   a sibling page or explicitly discarded before reloading. Browser and mobile multi-window
   controls explain the desktop requirement. Native desktop backends need their own window
   lifecycle verification; this change does not supply cross-process locking or automatic
-  edit merging. See [Note windows](note-windows.md).
+  edit merging. Each note window and Quick Note has its own AccessKit adapter, so Windows UI
+  Automation sees its controls as it does the main window's (issue #576, checked with UI
+  Automation on Windows 11); no screen reader has been run against them yet. See
+  [Note windows](note-windows.md).
 - **Page zoom scales the document.** The View tab has large Zoom Out and Zoom In buttons,
   a percentage selector, 100% reset and Page Width; Ctrl+mouse wheel adjusts the same zoom.
   Text, pictures, diagrams, equations, handwriting, tables, container outlines and rule
   spacing scale together. Container move handles sit above the outline so they do not cover
-  its border. Very wide zoom levels can extend beyond the reading column; horizontal panning
-  is still a separate improvement.
+  its border. Very wide zoom levels can extend beyond the reading column; a sideways scroll bar
+  and Shift with the wheel then reach the rest.
 - **Right-to-left text works; the window around it does not know yet.** Arabic and the other
   right-to-left scripts draw, joined and in the right order; a page, a paragraph or a run can
   be given a direction; a right-to-left line hangs from the right edge with its bullet, box
@@ -340,34 +381,6 @@ browser build has not been tried on a physical phone.
   missing: the window is not mirrored (the tree stays on the left whatever the page says),
   and the isolates the Run buttons write are kept in the file but not yet honoured when the
   line is drawn. Selecting inside a right-to-left line does work; see the caret entry below.
-- **Two faults a writer of Arabic hit at once, both fixed on 2026-10-19.** The owner typed a
-  numbered list in Arabic and dragged across a sentence, and found both. (1) **Enter split
-  the line in the wrong place.** A caret arriving in a right-to-left line was left at
-  character nought instead of at the end of the words, so Enter cut in front of the first
-  letter: the whole sentence moved down into the new paragraph, an empty one was left above
-  it, and the next thing typed ran on to the end of the sentence rather than starting a
-  line. Three numbered lines came out crammed into one paragraph. A line with no
-  right-to-left text in it never showed this, because egui's own text box puts an arriving
-  caret at the end; `write_rtl` does the same now. (2) **A selection hid the words it
-  covered.** The fill is opaque and was painted after the glyphs, so a drag across an
-  Arabic sentence left a row of blank boxes where the sentence had been - which reads as a
-  selection that does not work, and is what was reported. It is painted into a place kept
-  for it behind the words now, the same way the shading behind a container is. **And a
-  third thing had to be right before any of that could be seen:** the wash was drawn in
-  `row_selected`, which is tinted from the panel because a selected row of the tree sits on
-  the panel, while the page is drawn on `editor`. In a theme that keeps those two colours
-  apart the band landed on the page in a colour the page already was, so the words were
-  selected, the band was painted and nothing could be seen. The page has its own
-  `selection` token now, tinted from `editor`, and the contrast test checks for all 14
-  themes that it can be seen against the page and that the words on it stay readable. Both are
-  measured in `crates/ui-egui/tests/ui.rs`, the second by counting the glyph pixels that
-  survive under the selection. **A third, found the same evening and fixed with them:** a
-  drag that began on a paragraph the caret was not already in did nothing whatever - no
-  caret, no selection - because a finished block answered a click and nothing answered a
-  press that moved. That is how a reader selects words, so the first drag on any paragraph
-  was inert. The drag is now read from the pointer itself at both ends rather than sensed on
-  a widget: a widget laid over the words to watch for it takes the pointer away from the
-  words underneath, links included, which five tests said twice.
 - **Paragraph direction is in two places on the Home tab**, as of 2026-10-19: in the
   alignment menu, where Word and OneNote keep it, and in the Direction group beside the
   page's own, because a writer who has gone looking for the direction controls should find
@@ -376,40 +389,16 @@ browser build has not been tried on a physical phone.
   the lines-with-an-arrow pair stays for the whole page. Not built: a keyboard shortcut for
   either. Word's are Ctrl with the left or the right Shift, which tells the two Shift keys
   apart, and egui reports one modifier for both.
-- **A right-to-left page title is drawn, not typed into, until it is clicked.** The title
-  is an egui text box, which lays the letters of an Arabic word out the right way and then
-  puts the next word to the right of it, so every Arabic page showed its own name with the
-  words backwards. A right-to-left title is drawn by the bidi painter now and becomes a
-  text box when it is clicked. **Not built:** the words are still backwards while the title
-  is being typed in, which needs the page's own caret in the title box.
+- **Right-to-left page titles use the page layout while editing.** The same runs
+  draw the title, selection and caret. Clicks and horizontal arrow keys use the
+  page's bidirectional layout. The text box keeps typing, undo and accessibility.
+  Native input method composition and candidate placement still need device checks.
 - **The demo has a page with right-to-left in every element** - كل عنصر في العربية, under
   the Arabic How to - which is the corpus to look at after any change to text drawing.
   **Known from it, and not fixed:** a numbered item is written `1.` with the full stop on
   the right of the number, as in a left-to-right line; a browser writes it on the left,
   `.1`, in a right-to-left list. The number itself does sit on the right of the line, beside
   the words, in both formats: measured through the page painter on 2026-10-29.
-  **Fixed on 2026-10-29:** a line on a right-to-left page that starts with a Latin word,
-  such as `TODO: راجع هذه الصفحة`, hung from the right edge but read left to right inside
-  it, so `TODO` was drawn at the far left end of the line. parley takes a paragraph's base
-  direction from its first strong letter and cannot be told otherwise, so the bidi painter
-  now lays such a line out with the page's direction mark in front; the drawing, a click,
-  the caret and the arrow keys all use that layout. `crates/ui-egui/tests/rtl_quality.rs`
-  measures it.
-  **Found there and fixed:** a picture low on a long page was drawn nothing at all tall,
-  because egui fits a picture into the height the layout has left and a page that scrolls
-  has none once the blocks above have filled the view. It was not a right-to-left fault -
-  it hit every language - and it stayed hidden because every other picture in the demo sits
-  near the top of its page.
-- **An arrow key moves the caret the way it points**, through a line that mixes Arabic and
-  Latin, since 2026-10-19. It did not before: the caret is kept as a byte offset and nothing
-  else, parley's own visual step is sensitive to affinity, meaning which side of a direction
-  boundary the caret sits on, and a byte offset cannot carry that, so the step read the
-  wrong side back. Holding the right arrow in `السعر 123 ريال` cycled bytes 12, 13 and 14
-  for ever and the caret never left the digits. A step is now taken by where the caret is
-  drawn - the nearest place to stand further along the line the way the arrow points - which
-  cannot cycle and needs no affinity; a step off the end of a line is still parley's, and
-  affinity does not arise there. `crates/ui-egui/tests/rtl_quality.rs` walks four lines both
-  ways and checks the caret never goes backwards and reaches the far end.
 - **The caret keeps off the vowels.** A letter with a haraka on it is two shaped clusters,
   so the arrow keys used to stop inside it and a click could land there: a caret in a place
   the eye cannot see, and a Backspace that takes the vowel off a letter that looks
@@ -427,9 +416,17 @@ browser build has not been tried on a physical phone.
   **That now covers the window as well as the page**, from 2026-10-19: every row of the
   notebook tree and the window's title band draw their label through `bidi::line_at`, so a
   section called `الصور والملفات` is no longer listed as `والملفات الصور`. The tree was the
-  most visible instance left, because it is on screen all the time. Anywhere else that hands
-  a whole string to `Painter::text` still has the fault; `line_at` is the fix, and
-  `crates/ui-egui/tests/rtl_quality.rs` measures both halves of it.
+  most visible instance left, because it is on screen all the time. **The rest of the window
+  followed in issue #857**: every other label, button, menu, hint and field placeholder handed
+  egui a whole string, so a Hebrew or Arabic interface read its multi-word labels backwards
+  (`הוסף דף`, Add page, as `דף הוסף`). NoteCraft's copy of epaint (`vendor/epaint/NOTECRAFT.md`)
+  now puts the words of each row in reading order after the rows are broken, so a wrapped
+  hint starts on its first row, a number keeps its digits in order, and brackets round an
+  English phrase inside a Hebrew sentence are mirrored, as a Hebrew reader expects.
+  `crates/ui-egui/tests/arabic_layout.rs` and `rtl_quality.rs` measure it. **Not done:** the
+  window is not mirrored for a right-to-left language (labels still hang from the left), and a
+  caret placed by a click in a right-to-left field of egui's own, such as the search box, lands
+  by position, which is a character or two off in a long phrase.
 - **The caret in a right-to-left line is NoteCraft's own, and it is new.** egui cannot place
   one there (`crates/ui-egui/tests/arabic_layout.rs` measures why: it counts glyphs where it
   means characters), so a line with Arabic in it is drawn by `crates/ui-egui/src/bidi.rs` and
@@ -490,15 +487,6 @@ browser build has not been tried on a physical phone.
   printer setup from Options; AppImage setup through the host's pkexec has not been verified. OneNote's Send to OneNote tool (screen clipping, Win+N) and its other
   Send to options (Outlook items, web pages) are not built. The web and Android builds have no
   print folder.
-- **The date and time below a page's title** can be changed or hidden from the page's menu,
-  opened over them (issue #541): Change date and time sets the day, month, year, hour and minute,
-  and shows or hides the date and the time apart; with neither, the line is taken off the page.
-  It is an ordinary line of the page, so it is saved in both page formats and Undo puts it back;
-  the page's file times are not touched.
-- **A scratch-out gesture erases ink**, when File > Options turns it on (issue #569): a quick
-  zigzag of five or more passes over strokes rubs out those it crosses that lie mostly under it,
-  and leaves no stroke of its own, as one step for Undo. Over no ink, or not plainly a scratch,
-  it stays ink.
 - **The clipboard carries text, HTML and pictures, through one boundary.** A copied selection
   is one logical clipboard item: rich-text clients receive HTML with headings, marks, links,
   lists and tables; plain-text clients receive readable text without Markdown syntax. NoteCraft
@@ -546,9 +534,6 @@ browser build has not been tried on a physical phone.
   stretching is measured in the paragraph's own type, so a line with a run of code or maths in it
   may stop a little short of the column. A kashida also comes only in whole tatweels, because the
   bundled face has no `JSTF` table or elongation axis; `crates/text/src/kashida.rs` says so.
-- **A drawing in the code view** is drawn, not shown as a wall of numbers: NoteCraft's own
-  painter draws the strokes to fit the room, says how many there are, and Show the code puts
-  the SVG one click away.
 - **The code view** is the page's folder as it is: every file of the page down the left, the one
   that is picked on the right. The page file is picked when the view opens, and the whole of
   it can be typed in, head included - the owner asked for that on 2026-10-19, against the earlier
@@ -557,15 +542,15 @@ browser build has not been tried on a physical phone.
   that every file but the page's own is read-only; the view says what the risk is, because the pen's
   readings are in that file. Pictures are shown as pictures, other text is read-only, and a file
   nothing on the page names is marked as not used. The live page is not drawn while the view is
-  open, so there is only ever one editable copy of the page on screen. **Not built:** drawing an ink
-  file as strokes in the viewer (it shows the SVG as text), and opening a file with the system.
+  open, so there is only ever one editable copy of the page on screen. A drawing's file is drawn as its
+  strokes, with Show the code one click away. **Not built:** opening a file with the system.
 - **Writing a page's text without boxes makes it one column.** The boxes are part of the text, so
   `page.save` with a plain body drops them. An agent that wants to keep an arrangement writes the box
   elements, or calls `page.containers` afterwards.
 - **The Quick Access Toolbar is part of OneNote's.** It has Back, Forward, Undo and Redo, a menu to
-  choose which show, to put it under the ribbon or to hide it, and the choices are kept. Print and
-  Print Preview can be added to it from that menu (issue #538); both open File > Print, whose dialog
-  shows the sheets. OneNote's menu also lists Touch/Mouse Mode and More Commands, which are not
+  choose which show, to put it under the ribbon or to hide it, and the choices are kept. Print
+  preview opens File > Print to show the sheets. Either legacy print setting enables
+  this one command (issue #538). OneNote's menu also lists Touch/Mouse Mode and More Commands, which are not
   built. Back and Forward are also Alt+Left and Alt+Right and the mouse's side buttons.
   Ctrl+Page Up and Ctrl+Page Down open the page above or below in the page list, subpages included
   when their page is expanded, and stop at the first and last page; Alt+Home and Alt+End go to the
@@ -649,25 +634,6 @@ browser build has not been tried on a physical phone.
   keeps them and another page is not touched. The window's own rule-lines setting stays as
   what a page with none of its own is drawn on. **Not built:** a rule line colour, and
   "always create pages with rule lines".
-- **Merge into Another Section** is on a section's menu, in the tree and on its tab, as in OneNote
-  (issue #517). Its pages, with their subpages, files and ink, go into the section picked, after
-  the pages there and in their order; the emptied section goes. The pages keep their ids, so a
-  link to one still finds it, and a page whose folder name is taken there gets the next free
-  name, its title as it was. Before anything moves, a copy of the section as it was goes to the
-  notebook's recycle bin, which is how the merge is undone. Each page's move is noted as it is
-  made, so if any step fails the pages moved go back to their places, across drives too, and the
-  section is left as it was. A page that is a link to a folder elsewhere is not moved: the merge
-  is refused. Pages a sync tool brings in while it runs are moved as well, and the section is
-  only taken away once no page is left in it. The engine command is `section.merge`, which
-  reports where each page went.
-- **Copy link to page**, **to section** and **to notebook** are on the tree's menus, as in OneNote
-  (a section's tab in the Tabs layout has its section's menu too). A section's or notebook's link
-  opens it at the page last open there, else its first page. The link
-  names the page from the notebooks folder down (`notecraft:/book/section/page`), because
-  a relative link would depend on the page it is pasted into, which nobody knows when the
-  link is copied. It is copied as a Markdown link with the page's name, so pasting it into
-  a page gives words to click, and clicking opens the page. A link of this kind cannot
-  climb out of the notebooks folder, and a link to a page that has gone says so.
 - **One title, not two.** A page carries its title in its head, and the window draws it in
   the title area above the words. A new page's body no longer repeats it. A page from
   before this, or one written by hand, may still open with that title as a heading; the
@@ -688,13 +654,11 @@ browser build has not been tried on a physical phone.
   ink file beside it and names none that is gone, checked when the page opens and after
   every change to it, so a drawing cannot be left unnamed by deleting the line that named
   it. An SVG counts as ink because it carries NoteCraft's namespace, not because of its
-  name, so a picture of your own in the page's folder is never adopted as a drawing. The folder is what decides: the page's own text names every
-  ink file beside it and names none that is gone, checked when the page opens and after
-  every change to it, so a drawing cannot be left unnamed by deleting the line that named
-  it. An SVG counts as ink because it carries NoteCraft's namespace, not because of its
   name, so a picture of your own in the page's folder is never adopted as a drawing. It is SVG that also carries the pen's own readings in our
   namespace, so NoteCraft can change a stroke later while anything else sees the picture.
-  Built: the Draw tab; five nibs (pen, pencil, fountain pen, brush pen, highlighter); a
+  Built: the Draw tab; five nibs (pen, pencil, fountain pen, brush pen, highlighter), the
+  pencil drawn with the paper's grain inside its line (issue #793) on the screen only, while
+  the SVG file keeps its outline in one even colour; a
   rack the owner arranges, with Add, a right-click menu, a Modify Tool editor for colour
   and thickness, and the whole rack remembered between runs; a pressure sensitivity wedge;
   an eraser that takes away the whole stroke, and Small, Medium and Large erasers that rub
@@ -704,7 +668,9 @@ browser build has not been tried on a physical phone.
   picked up, issue #544); and ten regular shapes - line, arrow, rectangle, rounded rectangle, square,
   ellipse, circle, diamond, triangle and star - drawn by dragging out the two corners they
   sit between. A drawn shape is ink like any other stroke, so the eraser, Select and Undo
-  Stroke all work on it; it is not kept as a shape that can be turned back into a perfect
+  Stroke all work on it; with a shape still in hand, a click without a drag picks up the ink
+  under it, and a new pen colour or thickness then restyles it (issue #867). Shapes have no
+  fill, line style or arrowhead options yet; it is not kept as a shape that can be turned back into a perfect
   circle later, and the file does not say which shape it was.
   The window also switches by itself, as OneNote does: a pen that touches the page while the
   caret is the pointer picks up the pen last in hand and that touch draws, and typing with an
@@ -735,6 +701,17 @@ browser build has not been tried on a physical phone.
   it away. A stroke begun just outside one of its long edges is laid along that edge, so it
   comes out straight. The ruler is not page content and is not saved; it lies where it was put
   until it is put away. Only mouse and pen are handled: there is no two-finger turn yet.
+  Draw > Pencil Case puts out a case of the person's own over the page. A pen or the eraser
+  goes in from its right-click menu, and a command from the right-click menu of its button
+  or from Customize Pencil Case. The commands offered are Customize the Ribbon's list plus
+  Lasso Select, Panning Hand, Undo and Redo Stroke, Ruler, and Ink to Text and Ink to Math;
+  other ribbon buttons cannot go in yet. A pen in the case is a copy, so changing its colour
+  or thickness leaves the rack alone. The case is dragged by its grip, stands up along the
+  left or right edge and lies down along the top or bottom, folds to one button showing the
+  tool in hand, and stays out in Full Page View. Tools are reordered by dragging. It is kept
+  in the settings through `ink.pencil_case`, the same in every notebook. Verified with mouse
+  input in headless UI tests only: a long press on Android and a pen on a Windows tablet have
+  not been tried on a device. It is one case; there are no named cases yet.
   When a pen is lifted, the hand's tremor is taken out of the stroke (at most a third of a
   point, or an eighth of a wide nib), and a wide nib's edges follow the line over a quarter of
   its width, so a highlighter's edges no longer zigzag (issue #44). Draw > Ink Help opens the
@@ -765,9 +742,13 @@ browser build has not been tried on a physical phone.
   other two-dimensional layouts are not recognised, and are written in TeX in the review.
   **Not built:** other stencils (protractor); More Colours in the
   tool editor; replaying only selected ink. Pressure is real and measured on Windows (hardest 0.930 over 1223
-  readings, 2026-10-18); on macOS, Linux and Wayland winit drops the tablet fields, so a
-  pen there draws at full pressure like a mouse, and tilt and the eraser end are on no
-  platform. `cargo run -p notecraft --example pen_check` shows what a pen reports.
+  readings, 2026-10-18). On Wayland the patched winit passes the pen's pressure on
+  (`vendor/winit/NOTECRAFT.md`), not yet measured; on macOS and X11 winit drops the tablet
+  fields, so a pen there draws at full pressure like a mouse. On Wayland the eraser end of a
+  pen erases with the eraser last chosen, whatever tool is in hand, and the tool stays in
+  hand, as in OneNote; on other platforms the eraser end draws like the tip. Tilt is on no
+  platform.
+  `cargo run -p notecraft --example pen_check` shows what a pen reports.
 - **Tables are edited cell by cell**: click a cell to write in it, Tab walks along the row
   and on to the next and grows a row off the end, Escape leaves. While the caret is in a
   table the ribbon offers a Table tab, as Office does for the thing in hand: rows and
@@ -810,8 +791,9 @@ browser build has not been tried on a physical phone.
 - **A spreadsheet goes to GridCraft**, the open spreadsheet from the same workshop, where
   OneNote converts a table to Excel. The Table tab writes the table out as a CSV file
   beside the page and opens it; the Insert tab starts an empty one and links it from the
-  page. Both are greyed when GridCraft is not installed, which is looked for on the PATH
-  and in the folder its installer uses (`%ProgramFiles%\GridCraft` on Windows). Checked
+  page. GridCraft is looked for on the PATH and in the folder its installer uses
+  (`%ProgramFiles%\GridCraft` on Windows). Without it, Insert > Spreadsheet adds a 3 by 3 table to
+  the page and says why (issue #916), and the Table tab's Convert is greyed. Checked
   against GridCraft 0.8.0 on 2026-10-19: a table with a comma and a quote in it opens in
   the right cells. The table goes out and comes back: Read back
   from it, beside Convert, puts what the spreadsheet holds into the table it came from,
@@ -830,11 +812,6 @@ browser build has not been tried on a physical phone.
   asks before it removes the file from disk. Undo does not bring a file back: the page's
   history holds the page, not the files beside it. A line that linked to the file is left
   as it was written, and shows as a link to something no longer there.
-- **Pasting** puts a picture on the page as a file beside it, which egui alone cannot do:
-  the clipboard is read through the app's clipboard boundary, because egui hands a window text
-  only (see [ADR 0001](rfc/uiux/0001-clipboard-boundary.md)). The page also has
-  its own menu under the right button, with paste, cut, copy and the things the Insert tab
-  can put there.
 - **The Insert tab** carries OneNote's groups. Working: tables, a file attachment, a
   picture, a link, the three time stamps, an equation, a symbol picker, insert space, and
   NoteCraft's own Mermaid diagram. Desktop packages include a Whisper recognizer and model for
@@ -857,10 +834,11 @@ browser build has not been tried on a physical phone.
   capture tools and real window minimise/restore were not tested.
   **Not built:** NoteCraft's own area picker, and browser screen-sharing as a capture source.
 - **Record Audio and Record Video** (issue #261). Record Audio writes the microphone to a WAV
-  file beside the page as it is heard. Builds without microphone support (the `voice` feature)
-  say so instead. Record Video runs FFmpeg with the system's camera and microphone, or a
-  recording command the person sets from the button's list (`{file}` is where it saves). The
-  file is named by the page and the time it began. A bar along the bottom shows the recording,
+  file beside the page as it is heard. The desktop packages and the `voice` source build carry
+  microphone support; builds without it say so instead. Record Video runs FFmpeg with the
+  system's camera and microphone, or a recording command the person sets from the button's list
+  (`{file}` is where it saves). The file is named by the page and the time it began. A bar along
+  the bottom shows the recording,
   its length and level, with Pause, Resume and Stop. Pause closes the microphone; for video it
   ends a part, and FFmpeg joins the parts at Stop (another recorder's parts are linked in
   order). At Stop, or when the device fails, the link goes under the caret's paragraph in one
@@ -882,8 +860,8 @@ browser build has not been tried on a physical phone.
   adds a page to the open section from one, and the open page can be saved as a template.
   A section can keep a template its new pages start from, chosen at the foot of the pane
   (issue #519). **Not built:** previews of the templates, and removing a saved template from
-  the pane (`page.remove_template` does it). Spreadsheet is
-  available through the existing GridCraft integration when installed.
+  the pane (`page.remove_template` does it). Spreadsheet opens a new
+  GridCraft spreadsheet, or adds a table when GridCraft is not installed (see above).
   Insert Space is
   OneNote's tool: with it in hand, a drag down the page moves every box and every stroke of
   ink that starts below where the drag began down by as far as it went, and a drag up moves
@@ -920,10 +898,6 @@ browser build has not been tried on a physical phone.
   there (issue #555). View > Page list on the right puts the list of pages on the other side of
   the page (issue #534). The tree stays in the side panel. Not built: a notebook list across
   the top; the tabs are hidden in the narrow phone layout.
-- **Unread and author history** are not built. Page version
-  history stores snapshots of the page's main file; changes to attached files and drawings
-  are not captured by those snapshots. (Tags are: to-do boxes and the other familiar marks,
-  stored as plain text in the page.)
 - **Sync conflicts** are only detected by name by the checker; there is no merge or resolve UI.
 - **Cloud storage** (issue #730) works through the provider's own desktop app: File > New and
   File > Open find the local folders of OneDrive, Google Drive, Dropbox, kDrive, Nextcloud,
@@ -936,25 +910,26 @@ browser build has not been tried on a physical phone.
 
 ## Engineering
 
-- **Windows only so far.** The code avoids OS features, but nothing has been built or run on
-  macOS or Linux. Treat cross-platform as an unproven claim.
+- **Used most on Windows and Linux.** CI builds and tests on Windows, Linux and macOS, and every
+  full release ships Windows, macOS, Linux and Android packages. FreeBSD packages are included
+  when that build succeeds. macOS, FreeBSD and Android get far less hands-on use than Windows and Linux.
 - **Coverage is 87.8% of lines** (measured 2026-10-17); window start-up and `app.rs` are the weakest.
 - **Control key file permissions on Windows** rely on the user folder's access rules.
 - **Large pages and attachments** are capped but not load tested.
 - **Crashes on one Windows PC are unexplained.** A release build was reported to crash several
   times on a Windows machine with AMD graphics. It was not reproduced: about fifteen runs under
   a debugger (empty folders, a restored session, real use) ended in clean exits, and no panic was
-  logged. One lead, assumed and not confirmed: NoteCraft takes the graphics library's default
-  backends (Vulkan, DirectX 12 and OpenGL), and WordCraft's README documents that also creating
-  an OpenGL instance can crash AMD's driver before the window appears. WordCraft's answer is
-  DirectX 12 only by default; NoteCraft has not made that change. To rule it in or out, set
-  `WGPU_BACKEND` to `dx12` or `vulkan` before starting (the library reads it; checked in its
-  source, not tested here). `notecraft.log` in `%APPDATA%\NoteCraft` records a panic with its
+  logged. One lead, assumed and not confirmed: creating a Vulkan or an OpenGL instance beside
+  DirectX 12 can crash AMD's driver before the window appears, as WordCraft's README documents.
+  NoteCraft on Windows now takes its graphics backends from the shared `craft-gpu` crate,
+  DirectX 12 with OpenGL as the fallback and no Vulkan, so the same crash may be gone; it has not
+  been seen again but was never reproduced. `WGPU_BACKEND` (`dx12` or `gl`) still overrides the
+  choice. `notecraft.log` in `%APPDATA%\NoteCraft` records a panic with its
   backtrace and the last step reached; see [the README](../README.md#logs).
 - **The installer is built but not yet installed, upgraded or removed on a clean machine.** The
   MSI's contents and properties were checked by unpacking it. The Start menu shortcut, the
   finish-page launch box and an uninstall that leaves notebooks alone are unchecked. Builds are
-  unsigned, so Windows SmartScreen warns. The release workflow has not run on GitHub.
+  unsigned, so Windows SmartScreen warns and Smart App Control blocks them (issue #905).
 
 ## Legal and provenance
 
