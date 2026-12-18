@@ -511,7 +511,14 @@ browser build has not been tried on a physical phone.
   is one logical clipboard item: rich-text clients receive HTML with headings, marks, links,
   lists and tables; plain-text clients receive readable text without Markdown syntax. NoteCraft
   reads HTML before falling back to plain text, and a picture on the clipboard is pasted as a
-  file beside the page. The shared `arboard` writer keeps clipboard ownership alive on X11 and
+  file beside the page. Plain text written in Markdown (headings, lists, quotes, code fences,
+  GFM tables) is read as Markdown (`crates/formats/src/pasted_text.rs`). On its own, a line
+  that starts with `# ` is proof of Markdown only when a blank line follows it; once other marks
+  are found, the text is read as Markdown and such a line is a heading, so unfenced code with `#`
+  comments next to a list pastes with headings in it. When the source also offers
+  HTML, as code editors that copy with syntax colours do, the HTML is taken and the Markdown in
+  it stays as text. The Markdown read is the page reader's subset: no footnotes, reference
+  links, nested quotes or `\(...\)` maths. The shared `arboard` writer keeps clipboard ownership alive on X11 and
   Wayland, and enables Wayland data-control. Not built yet: RTF output and paste, NoteCraft's own
   page format on the clipboard, URL and other registered formats, copy-as-image for selected
   visual blocks, and paste of copied file lists. Those need the Windows clipboard API; see
@@ -622,7 +629,14 @@ browser build has not been tried on a physical phone.
   been read. Search finds those words like a picture's; the result
   says "In handwriting", and opening it outlines the lines on the page and scrolls to them.
   Pages are read when they are opened (or by `ocr.refresh`), so handwriting on a page not opened
-  since OCR was set up is not found yet. The recogniser reads printed Latin-alphabet text, so
+  since OCR was set up is not found yet. Text read from a picture follows the same rule: once the
+  picture's file is replaced, search, the outlines and Convert permanently ignore the old text
+  until the new picture is read. Search and the outlines can miss a replacement that has the same
+  size and modification time as the old file; Convert permanently reads the file itself and does
+  not. A picture or drawing that cannot be read does not stop the rest of its page, but the window
+  says only that a read failed; `ocr.refresh` and the log name which ones. Models that do not load
+  stop the whole read, and the error is about the models. Copy Text from Picture still gives no text for a printout when one of its pages cannot be
+  read. The recogniser reads printed Latin-alphabet text, so
   handwriting is found less reliably than print, and other scripts not at all.
 - **Document previews** (issue #305) show a PDF attachment's pages in the code view, and a DOCX,
   XLSX or PPTX attachment's when LibreOffice is installed (it turns the document into a PDF in a
