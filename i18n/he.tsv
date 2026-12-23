@@ -811,6 +811,10 @@
 @id	ui.not_built_yet	טרם נבנה
 @id	ui.not_drawn_why	לא צויר: {why}
 @id	ui.not_used_by_the_page	לא בשימוש על ידי הדף
+@id	ui.remove_unused_files	הסרת קבצים שאינם בשימוש
+@id	ui.the_page_no_longer_uses_these_files_count	הדף כבר לא משתמש בקבצים האלה ({count}). למחוק אותם מהתיקייה שלו?
+@id	ui.unused_files_are_removed_from_disk	הם נמחקים מהדיסק: ביטול לא מחזיר אותם, וגרסה קודמת של הדף שהציגה אותם לא תציג אותם עוד.
+@id	ui.unused_files_deleted_count	קבצים שאינם בשימוש נמחקו: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	כתיבת הערות וארגון ב-Rust טהור. ההערות שלך הם תיקיות וקבצים רגילים.
 @id	ui.notebook	מחברת
 @id	ui.notebook_closed_its_files_are_still_on_disk	המחברת נסגרה; הקבצים שלה עדיין על הכונן
@@ -1297,6 +1301,7 @@
 @id	ui.window_native_only	חלונות הערות נוספים זמינים באפליקציית שולחן העבודה. בדפדפן או באפליקציה לנייד, פתחו לשונית או דף אחרים במקום זאת.
 @id	ui.window_conflict_title	דף זה שונה במקום אחר
 @id	ui.window_conflict_detail	השינויים שלא נשמרו עדיין כאן. שמרו אותם כדף חדש, או בטלו אותם וטענו מחדש את הדף החדש יותר. יש לפתור זאת לפני סגירת החלון.
+@id	ui.window_export_ink_recovery	שמירת ציור הדיו כתמונת שחזור
 @id	ui.window_keep_copy	שמור את העריכות שלי כדף חדש
 @id	ui.window_reload	בטל את העריכות שלי וטען מחדש
 @id	ui.window_quick_title	הערות מהירות - NoteCraft
@@ -1939,6 +1944,7 @@
 @id	ui.ink_to_text_pick_up_first	בחרו תחילה את כתב היד באמצעות "בחר" או "בחירה בלולאה", ואז בחרו "דיו לטקסט".
 @id	ui.ink_to_text_inserted	כתב היד הומר לטקסט. ביטול הפעולה משחזר את כתב היד המקורי.
 @id	ui.ink_to_text_cannot_draw	לא ניתן היה להכין את כתב היד לקריאה: {error}
+@id	ui.ink_conversion_partial_save	ההמרה נשמרה, אך כתב היד לא עודכן. הדיו המקורי עדיין פתוח. יש לבטל את הפעולה או לשמור עותק לשחזור לפני שמנסים שוב. {error}
 @id	ui.ink_to_math	דיו למתמטיקה
 @id	ui.ink_to_math_2	דיו\nלמתמטיקה
 @id	ui.ink_to_math_tip	אפשר להמיר משוואה בכתב יד שנבחרה למשוואה הניתנת לעריכה. תחילה בודקים ומתקנים אותה; כתב היד המקורי נשאר עד להוספת המשוואה.
@@ -1956,6 +1962,8 @@
 @id	ui.date_format	תבנית תאריך
 @id	ui.time_format	תבנית שעה
 @id	ui.date_time_format_hint	השאירו שדה ריק כדי להשתמש בברירת המחדל. קודי תאריך: %Y %y %m %d %e %A %a %B %b. קודי שעה: %H %I %M %p. השתמשו ב־%% לסימן אחוז.
+@id	ui.between_the_date_and_the_time	בין התאריך לשעה
+@id	ui.date_time_format_hint_bare	הוסיפו - אחרי % כדי להשמיט את האפס המוביל של מספר: %-d %-m %-y %-H %-I %-M. בין התאריך לשעה יופיע מה שתקלידו, גם רווח יחיד; אם נשאר ריק, זהו פסיק ורווח.
 @id	ui.date_time_format_invalid	תבנית לא תקינה
 @id	ui.date_time_format_save	שמירת תבניות
 @id	ui.date_time_formats	תבניות תאריך ושעה
@@ -2442,7 +2450,8 @@
 @id	ui.file_share_and_export	שיתוף וייצוא
 @id	ui.file_about	אודות
 @id	ui.pencil_case	קלמר
-@id	ui.pencil_case_tip	הוציאו קלמר משלכם עם עטים, מחקים ופקודות. הוא צף מעל הדף ונשאר גלוי בתצוגת דף מלא.
+@id	ui.pencil_case_2	קלמר
+@id	ui.pencil_case_tip	הוציאו קלמר משלכם עם עטים, צורות, מחקים ופקודות. הוא צף מעל הדף ונשאר גלוי בתצוגת עמוד מלא.
 @id	ui.add_to_pencil_case	הוספה לקלמר
 @id	ui.remove_from_pencil_case	הסרה מהקלמר
 @id	ui.pencil_case_item	{item} (קלמר)
@@ -2453,12 +2462,45 @@
 @id	ui.fold_pencil_case	קיפול הקלמר
 @id	ui.move_pencil_case	הזזת הקלמר
 @id	ui.hide_pencil_case	הסתרת הקלמר
-@id	ui.pencil_case_empty	לחצו לחיצה ימנית על עט או פקודה ובחרו הוספה לקלמר.
+@id	ui.pencil_case_empty	לחצו על + כדי להכניס עטים, צורות ומחקים.
 @id	ui.pencil_case_options	אפשרויות הקלמר
 @id	ui.pencil_case_fold_after_use	קיפול לאחר בחירת כלי
 @id	ui.customize_pencil_case	התאמה אישית של הקלמר...
 @id	ui.customize_pencil_case_title	התאמה אישית של הקלמר
-@id	ui.customize_pencil_case_about	סמנו את הפקודות שיישמרו בקלמר. עטים ומחקים מתווספים מהתפריטים שלהם בכרטיסייה ציור.
+@id	ui.customize_pencil_case_about	גררו את הכלים שבקלמר לסדר הרצוי, או לחצו לחיצה ימנית על כלי כדי להוציא אותו. הוסיפו עטים מכל סוג וצבע, צורות, מחקים ופקודות מהכרטיסיות שלמטה.
+@id	ui.pencil_case_add_tools	הוספת כלים לקלמר
+@id	ui.pencil_case_pens	עטים
+@id	ui.pencil_case_erasers	מחקים
+@id	ui.pencil_case_commands	פקודות
+@id	ui.pen_kind	סוג עט
+@id	ui.line_type	סוג קו
+@id	ui.line_solid	רציף
+@id	ui.line_dashed	מקווקו
+@id	ui.line_dotted	מנוקד
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} מ״מ
+@id	ui.flat_shapes	צורות שטוחות
+@id	ui.solid_shapes	גופים
+@id	ui.add_pen_to_pencil_case	הוספת העט לקלמר
+@id	ui.save_as_new_pen	שמירה כעט חדש
+@id	ui.more_commands_in_customize	פקודות נוספות...
+@id	ui.in_the_pencil_case	בקלמר
+@id	ui.double_arrow	חץ כפול
+@id	ui.parallelogram	מקבילית
+@id	ui.trapezoid	טרפז
+@id	ui.pentagon	מחומש
+@id	ui.hexagon	משושה
+@id	ui.octagon	מתומן
+@id	ui.axes	צירים
+@id	ui.axes_3d	צירים בתלת־ממד
+@id	ui.cube	קובייה
+@id	ui.cuboid	תיבה
+@id	ui.cylinder	גליל
+@id	ui.cone	חרוט
+@id	ui.sphere	כדור
+@id	ui.triangular_prism	מנסרה משולשת
+@id	ui.triangular_pyramid	פירמידה משולשת
+@id	ui.square_pyramid	פירמידה מרובעת
 @id	ribbon_custom.lasso	בחירת לאסו
 @id	ribbon_custom.panning_hand	יד הזזה
 @id	ribbon_custom.undo_stroke	ביטול משיכה
@@ -2475,3 +2517,25 @@
 @id	ui.crop_no_original	התמונה המקורית אינה זמינה.
 @id	ui.crop_restored	התמונה המקורית שוחזרה
 @id	ui.crop_done	התמונה נחתכה
+@id	ui.edit_styles	עריכת סגנונות...
+@id	ui.edit_styles_title	עריכת סגנונות
+@id	ui.style_preset_label	ערכת סגנונות
+@id	ui.style_preset_default	ברירת מחדל
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	מותאמת אישית
+@id	ui.save_preset	שמור ערכת סגנונות...
+@id	ui.delete_preset	מחק ערכת סגנונות
+@id	ui.apply_globally	החל כברירת מחדל
+@id	ui.apply_to_notebook	החל במחברת
+@id	ui.use_global_styles	השתמש בסגנונות הכלליים
+@id	ui.reset_style	אפס סגנון
+@id	ui.style_size	גודל
+@id	ui.theme_default	ברירת המחדל של ערכת הנושא
+@id	ui.style_preview	תצוגה מקדימה
+@id	ui.save_preset_title	שמירת ערכת סגנונות
+@id	ui.preset_name	שם הערכה
+@id	ui.save	שמור
+@id	ui.style_page_title	כותרת הדף
+@id	ui.style_citation	מראה מקום
+@id	ui.style_normal	רגיל
+@id	ui.style_numbered_code	קוד ממוספר

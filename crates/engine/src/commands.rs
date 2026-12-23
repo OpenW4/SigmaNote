@@ -658,7 +658,8 @@ fn default_format_set(s: &mut Session, p: &Params) -> Result<Output, EngineError
 }
 
 fn date_time_formats_set(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    let formats = notecraft_model::time::StampFormats { date: req(p, "date")?.into(), time: req(p, "time")?.into() };
+    let between = p.get("between").cloned().unwrap_or_default();
+    let formats = notecraft_model::time::StampFormats { date: req(p, "date")?.into(), time: req(p, "time")?.into(), between };
     if !formats.is_valid() {
         return Err(EngineError::BadParam("Invalid date or time format".into()));
     }
@@ -682,7 +683,8 @@ fn draw_with_touch_set(s: &mut Session, p: &Params) -> Result<Output, EngineErro
     Ok(Output::None)
 }
 
-/// Draw > Pencil Case: what is in the case, `pen=<nib>|eraser=<id>|command=<id>` in order.
+/// Draw > Pencil Case: what is in the case, `pen=<nib>|eraser=<id>|command=<id>|shape=<id>` in
+/// order.
 pub const PENCIL_CASE_KEY: &str = "pencil_case";
 /// Whether the pencil case is out: "true" or "false".
 pub const PENCIL_CASE_SHOWN_KEY: &str = "pencil_case_shown";
@@ -690,8 +692,8 @@ pub const PENCIL_CASE_SHOWN_KEY: &str = "pencil_case_shown";
 pub const PENCIL_CASE_PLACE_KEY: &str = "pencil_case_place";
 /// Whether choosing a tool folds the pencil case: "true" or "false".
 pub const PENCIL_CASE_AUTO_FOLD_KEY: &str = "pencil_case_auto_fold";
-/// No pencil case holds more than this.
-pub const PENCIL_CASE_MOST_ITEMS: usize = 24;
+/// No pencil case holds more than this. A case longer than the window scrolls.
+pub const PENCIL_CASE_MOST_ITEMS: usize = 48;
 
 fn true_or_false(value: &str, name: &str) -> Result<&'static str, EngineError> {
     match value.trim() {
@@ -701,8 +703,9 @@ fn true_or_false(value: &str, name: &str) -> Result<&'static str, EngineError> {
     }
 }
 
-/// The case's items, checked: each a known kind, a pen a readable nib, an eraser or a command a
-/// plain name, none twice and no more than [`PENCIL_CASE_MOST_ITEMS`].
+/// The case's items, checked: each a known kind, a pen a readable nib, a shape one the pen can
+/// draw, an eraser or a command a plain name, none twice and no more than
+/// [`PENCIL_CASE_MOST_ITEMS`].
 fn pencil_case_items(text: &str) -> Result<String, EngineError> {
     let bad = |why: String| EngineError::BadParam(format!("items: {why}"));
     let mut items: Vec<String> = Vec::new();
@@ -711,8 +714,9 @@ fn pencil_case_items(text: &str) -> Result<String, EngineError> {
         let plain = |v: &str| !v.is_empty() && v.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-');
         let item = match kind.trim() {
             "pen" => format!("pen={}", notecraft_ink::rack::Nib::parse(value).ok_or_else(|| bad(format!("{value} is not a pen")))?.write()),
+            "shape" => format!("shape={}", notecraft_ink::shapes::Shape::parse(value).ok_or_else(|| bad(format!("{value} is not a shape")))?.id()),
             "eraser" | "command" if plain(value.trim()) => format!("{}={}", kind.trim(), value.trim()),
-            _ => return Err(bad(format!("{item} is not a pen, eraser or command"))),
+            _ => return Err(bad(format!("{item} is not a pen, shape, eraser or command"))),
         };
         if items.contains(&item) {
             return Err(bad(format!("{item} is in twice")));
@@ -1149,7 +1153,14 @@ fn page_paper(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         Some(w) => Some(w.to_string()),
         None => was,
     };
-    let (paper, colour) = (keep(paper, was_paper), keep(colour, was_colour));
+    // An explicit `none` paper is written as `none` (issue #1106): a page that says it has no
+    // lines keeps saying so after it is closed, instead of reading as never set.
+    let paper = match paper.map(|w| w.trim()) {
+        Some("") => None,
+        Some(w) => Some(w.to_string()),
+        None => was_paper,
+    };
+    let colour = keep(colour, was_colour);
     if let Some(c) = colour.as_deref()
         && notecraft_model::NodeColor::parse(c).is_none()
     {
@@ -1607,7 +1618,7 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
     CommandSpec {
         id: "settings.date_time_formats.set",
         label: "Set how NoteCraft displays and inserts dates and times",
-        params: "date, time (both required): date codes %Y %y %m %d %e %A %a %B %b; time codes %H %I %M %p; %% for a percent sign. An empty string restores the default for that field",
+        params: "date, time (both required): date codes %Y %y %m %d %e %A %a %B %b; time codes %H %I %M %p; %- before a number's code (%-d, %-H) drops its leading zero; %% for a percent sign. An empty string restores the default for that field. between (optional): what goes between the date and the time, `, ` when empty",
         changes_tree: false,
         run: date_time_formats_set,
     },
@@ -1628,7 +1639,7 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
     CommandSpec {
         id: "ink.pencil_case",
         label: "Keep the pencil case: what is in it, whether it is out, where it stands",
-        params: "items (optional): the case's contents in order, pen=<kind:#rrggbb:tenths>|eraser=<id>|command=<id>; empty for none\nshown (optional): true to put the case out, false to put it away\nplace (optional): x,y,vertical|horizontal,left|right|top|bottom|none,open|folded; empty to place it afresh\nauto_fold (optional): true to fold the case after a tool is chosen in it",
+        params: "items (optional): the case's contents in order, at most 48, pen=<kind:#rrggbb:tenths[:dashed|dotted]>|shape=<id>|eraser=<id>|command=<id>; empty for none\nshown (optional): true to put the case out, false to put it away\nplace (optional): x,y,vertical|horizontal,left|right|top|bottom|none,open|folded; empty to place it afresh\nauto_fold (optional): true to fold the case after a tool is chosen in it",
         changes_tree: false,
         run: pencil_case_set,
     },
@@ -1964,7 +1975,20 @@ mod tests {
         // A pen too thin is kept as the thinnest a pen may be, as the rack keeps it.
         s.run("ink.pencil_case", &p(&[("items", "pen=pen:#d02121:1")])).expect("clamped");
         assert_eq!(session(&t).settings.get(PENCIL_CASE_KEY).as_deref(), Some("pen=pen:#d02121:4"));
+        // Shapes go in by name, and a case holds 48 things.
+        let full: Vec<String> = (0..PENCIL_CASE_MOST_ITEMS - 1).map(|n| format!("pen=pen:#{n:06x}:30")).chain(["shape=cube".into()]).collect();
+        assert_eq!(PENCIL_CASE_MOST_ITEMS, 48);
+        s.run("ink.pencil_case", &p(&[("items", &full.join("|"))])).expect("a full case with a shape in it");
+        assert_eq!(session(&t).settings.get(PENCIL_CASE_KEY), Some(full.join("|")));
+        // A pen that draws dashes is a pen of its own beside the solid one; solid is not written.
+        let lines = "pen=pen:#d02121:30|pen=pen:#d02121:30:dashed|pen=highlighter:#ffdd33:140:dotted";
+        s.run("ink.pencil_case", &p(&[("items", &format!("{lines}|pen=pen:#202020:30:solid"))])).expect("line types");
+        assert_eq!(session(&t).settings.get(PENCIL_CASE_KEY), Some(format!("{lines}|pen=pen:#202020:30")));
+        s.run("ink.pencil_case", &p(&[("items", "pen=pen:#d02121:1")])).expect("back to one pen");
         for bad in [
+            p(&[("items", "pen=pen:#d02121:30:wavy")]),
+            p(&[("items", "shape=blob")]),
+            p(&[("items", "shape=cube|shape=cube")]),
             p(&[("items", "pen=pen:#d02121:30|pen=pen:#d02121:30")]),
             p(&[("items", "pen=nonsense")]),
             p(&[("items", "brush=pen:#d02121:30")]),
@@ -2105,6 +2129,30 @@ mod tests {
         // `empty=true` is the way to skip it.
         let bare = path_of(s.run("notebook.create", &p(&[("name", "Bare"), ("empty", "true")])).expect("nb"));
         assert_eq!(std::fs::read_dir(&bare).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).count(), 0);
+    }
+
+    /// Issue #1106: `paper=none` is written into the page as `none`, so a page that was given no
+    /// lines says so in its file, and an empty value still takes the line out.
+    #[test]
+    fn a_page_given_no_paper_says_none_in_its_file() {
+        let t = TempDir::new("engine-paper-none");
+        let mut s = session(&t);
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Work")])).expect("notebook"));
+        let page = nb.join("new-section-1").join("untitled-page");
+        let path = page.to_string_lossy().to_string();
+        let text = |s: &mut Session, extra: &[(&str, &str)]| match s.run("page.paper", &p(extra)).expect("paper") {
+            Output::Text(t) => t,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(text(&mut s, &[("path", &path)]), "none none", "a new page has none of its own");
+        assert_eq!(page::appearance(&page).expect("read").0, None, "and its file says nothing");
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "college")]), "college none");
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "none")]), "none none");
+        assert_eq!(page::appearance(&page).expect("read").0.as_deref(), Some("none"), "none is written, not taken out");
+        assert_eq!(text(&mut s, &[("path", &path), ("color", "blue")]), "none blue", "a colour change keeps it");
+        assert_eq!(page::appearance(&page).expect("read").0.as_deref(), Some("none"));
+        assert_eq!(text(&mut s, &[("path", &path), ("paper", "")]), "none blue");
+        assert_eq!(page::appearance(&page).expect("read").0, None, "an empty paper takes the line out");
     }
 
     /// Issue #269: a page's sheet is set, reported and taken back to Auto, and a size that does

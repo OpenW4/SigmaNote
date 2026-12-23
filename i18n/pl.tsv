@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	Jeszcze niedostępne
 @id	ui.not_drawn_why	Nie narysowano: {why}
 @id	ui.not_used_by_the_page	nieużywany przez stronę
+@id	ui.remove_unused_files	Usuń nieużywane pliki
+@id	ui.the_page_no_longer_uses_these_files_count	Strona nie używa już tych plików ({count}). Usunąć je z jej folderu?
+@id	ui.unused_files_are_removed_from_disk	Zostaną usunięte z dysku: Cofnij ich nie przywróci, a starsza wersja strony, która je pokazywała, nie pokaże ich więcej.
+@id	ui.unused_files_deleted_count	Usunięte nieużywane pliki: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Robienie i porządkowanie notatek w czystym języku Rust. Twoje notatki to zwykłe foldery i pliki.
 @id	ui.notebook	Notatnik
 @id	ui.notebook_closed_its_files_are_still_on_disk	Zamknięto notatnik; jego pliki pozostają na dysku
@@ -1352,6 +1356,7 @@
 @id	ui.window_native_only	Dodatkowe okna notatek są dostępne w aplikacji komputerowej. W tej przeglądarce lub aplikacji mobilnej otwórz zamiast tego kolejną kartę lub stronę.
 @id	ui.window_conflict_title	Ta strona została zmieniona w innym miejscu
 @id	ui.window_conflict_detail	Twoje niezapisane zmiany nadal tu są. Zachowaj je jako nową stronę albo odrzuć je i wczytaj ponownie nowszą wersję strony. Rozwiąż ten konflikt przed zamknięciem okna.
+@id	ui.window_export_ink_recovery	Zapisz rysunek odręczny jako obraz do odzyskania
 @id	ui.window_keep_copy	Zachowaj moje zmiany jako nową stronę
 @id	ui.window_reload	Odrzuć moje zmiany i wczytaj ponownie
 @id	ui.window_quick_title	Szybkie notatki - NoteCraft
@@ -2081,6 +2086,8 @@
 @id	ui.linked_notes_open	Otwórz źródło
 @id	ui.linked_notes_unlink	Usuń łącze
 @id	ui.section_lock_save_first	Nie udało się zapisać otwartej strony w tej sekcji, więc sekcja nie została zablokowana.
+@id	ui.section_lock_discard_about	Możesz kontynuować edycję lub odrzucić niezapisane zmiany i zablokować sekcję w ostatnio zapisanym stanie.
+@id	ui.section_lock_discard	Odrzuć zmiany i zablokuj
 @id	ui.section_lock_failed	Nie udało się zablokować sekcji.
 @id	ui.section_protected	Sekcja jest chroniona hasłem i zablokowana.
 @id	ui.section_wrong_password	Podane hasło jest nieprawidłowe. W hasłach rozróżniana jest wielkość liter.
@@ -2349,6 +2356,7 @@
 @id	ui.ink_to_text_pick_up_first	Najpierw zaznacz pismo odręczne narzędziem Zaznacz lub Zaznacz lassem, a następnie wybierz Pismo odręczne na tekst.
 @id	ui.ink_to_text_inserted	Pismo odręczne zostało zamienione na tekst. Polecenie Cofnij przywraca pismo odręczne.
 @id	ui.ink_to_text_cannot_draw	Nie można przygotować pisma odręcznego do odczytu: {error}
+@id	ui.ink_conversion_partial_save	Konwersja została zapisana, ale pismo odręczne nie zostało zaktualizowane. Oryginalny atrament jest nadal otwarty. Przed ponowną próbą cofnij operację lub zapisz kopię odzyskiwania. {error}
 @id	ui.ink_to_math	Pismo odręczne na równanie
 @id	ui.ink_to_math_2	Pismo odręczne\nna równanie
 @id	ui.ink_to_math_tip	Zamień zaznaczone odręczne równanie w równanie, które można edytować. Najpierw je sprawdzisz i poprawisz; pismo odręczne pozostaje bez zmian, dopóki nie wstawisz równania.
@@ -2366,6 +2374,8 @@
 @id	ui.date_format	Format daty
 @id	ui.time_format	Format godziny
 @id	ui.date_time_format_hint	Pozostaw pole puste, aby użyć ustawienia domyślnego. Kody daty: %Y %y %m %d %e %A %a %B %b. Kody godziny: %H %I %M %p. Użyj %%, aby wpisać znak procentu.
+@id	ui.between_the_date_and_the_time	Między datą a godziną
+@id	ui.date_time_format_hint_bare	Wstaw - po %, aby pominąć zero wiodące liczby: %-d %-m %-y %-H %-I %-M. Między datą a godziną trafia to, co wpiszesz, nawet pojedyncza spacja; puste oznacza przecinek i spację.
 @id	ui.date_time_format_invalid	Nieprawidłowy format
 @id	ui.date_time_format_save	Zapisz formaty
 @id	ui.date_time_formats	Formaty daty i godziny
@@ -2442,7 +2452,8 @@
 @id	ui.file_share_and_export	Udostępnij i eksportuj
 @id	ui.file_about	O programie
 @id	ui.pencil_case	Piórnik
-@id	ui.pencil_case_tip	Wyjmij własny piórnik z piórami, gumkami i poleceniami. Unosi się nad stroną i pozostaje widoczny w widoku pełnej strony.
+@id	ui.pencil_case_2	Piórnik
+@id	ui.pencil_case_tip	Wyjmij własny piórnik z piórami, kształtami, gumkami i poleceniami. Unosi się nad stroną i pozostaje widoczny w widoku pełnej strony.
 @id	ui.add_to_pencil_case	Dodaj do piórnika
 @id	ui.remove_from_pencil_case	Usuń z piórnika
 @id	ui.pencil_case_item	{item} (piórnik)
@@ -2453,12 +2464,45 @@
 @id	ui.fold_pencil_case	Zwiń piórnik
 @id	ui.move_pencil_case	Przenieś piórnik
 @id	ui.hide_pencil_case	Schowaj piórnik
-@id	ui.pencil_case_empty	Kliknij prawym przyciskiem pióro lub polecenie i wybierz Dodaj do piórnika.
+@id	ui.pencil_case_empty	Naciśnij +, aby włożyć pióra, kształty i gumki.
 @id	ui.pencil_case_options	Opcje piórnika
 @id	ui.pencil_case_fold_after_use	Zwiń po wybraniu narzędzia
 @id	ui.customize_pencil_case	Dostosuj piórnik...
 @id	ui.customize_pencil_case_title	Dostosuj piórnik
-@id	ui.customize_pencil_case_about	Zaznacz polecenia, które mają być w piórniku. Pióra i gumki dodaje się z ich własnych menu na karcie Rysowanie.
+@id	ui.customize_pencil_case_about	Przeciągnij narzędzia w piórniku w wybranej kolejności lub kliknij jedno prawym przyciskiem, aby je wyjąć. Na kartach poniżej dodasz pióra dowolnego rodzaju i koloru, kształty, gumki i polecenia.
+@id	ui.pencil_case_add_tools	Dodaj narzędzia do piórnika
+@id	ui.pencil_case_pens	Pióra
+@id	ui.pencil_case_erasers	Gumki
+@id	ui.pencil_case_commands	Polecenia
+@id	ui.pen_kind	Rodzaj pióra
+@id	ui.line_type	Typ linii
+@id	ui.line_solid	Ciągła
+@id	ui.line_dashed	Kreskowana
+@id	ui.line_dotted	Kropkowana
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Figury płaskie
+@id	ui.solid_shapes	Bryły
+@id	ui.add_pen_to_pencil_case	Dodaj pióro do piórnika
+@id	ui.save_as_new_pen	Zapisz jako nowe pióro
+@id	ui.more_commands_in_customize	Więcej poleceń...
+@id	ui.in_the_pencil_case	W piórniku
+@id	ui.double_arrow	Podwójna strzałka
+@id	ui.parallelogram	Równoległobok
+@id	ui.trapezoid	Trapez
+@id	ui.pentagon	Pięciokąt
+@id	ui.hexagon	Sześciokąt
+@id	ui.octagon	Ośmiokąt
+@id	ui.axes	Osie
+@id	ui.axes_3d	Osie 3D
+@id	ui.cube	Sześcian
+@id	ui.cuboid	Prostopadłościan
+@id	ui.cylinder	Walec
+@id	ui.cone	Stożek
+@id	ui.sphere	Kula
+@id	ui.triangular_prism	Graniastosłup trójkątny
+@id	ui.triangular_pyramid	Ostrosłup trójkątny
+@id	ui.square_pyramid	Ostrosłup czworokątny
 @id	ribbon_custom.lasso	Zaznaczanie lassem
 @id	ribbon_custom.panning_hand	Rączka do przesuwania
 @id	ribbon_custom.undo_stroke	Cofnij pociągnięcie
@@ -2493,3 +2537,7 @@
 @id	ui.save_preset_title	Zapisz zestaw stylów
 @id	ui.preset_name	Nazwa zestawu ustawień
 @id	ui.save	Zapisz
+@id	ui.style_page_title	Tytuł strony
+@id	ui.style_citation	Odwołanie do źródła
+@id	ui.style_normal	Normalny
+@id	ui.style_numbered_code	Kod z numerami wierszy
